@@ -1,9 +1,37 @@
-dados/passageiros
-dados/passageiros_parquet
-dados/grafos
-dados/media
-dados
-Apresentação e relatórios
+# Generated / rebuilt
+dados/
 
+# Presentations and large media
+apresentacao/
 
+# Archived stray artifacts
+arquivo/output.png
 
+# Tool binaries
+tools/chromedriver.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# LaTeX build artifacts (keep sources only)
+tese/*.aux
+tese/*.bbl
+tese/*.bcf
+tese/*.blg
+tese/*.fdb_latexmk
+tese/*.fls
+tese/*.idx
+tese/*.ilg
+tese/*.ind
+tese/*.log
+tese/*.out
+tese/*.pdf
+tese/*.run.xml
+tese/*.synctex.gz
+tese/*.toc
+
+# OS
+.DS_Store
+Thumbs.db

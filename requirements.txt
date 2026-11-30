@@ -1,4 +1,32 @@
-dash
+# Data pipeline
 pandas
-plotly
+numpy
 pyarrow
+geopandas
+pyogrio
+shapely
+scipy
+geopy
+openpyxl
+xlrd
+
+# Ingestion
+requests
+selenium
+beautifulsoup4
+
+# Analysis and figures
+matplotlib
+seaborn
+plotly
+kaleido
+networkx
+peartree
+wordcloud
+
+# Dashboard
+dash
+
+# Notebook tooling
+jupyterlab
+nbformat
