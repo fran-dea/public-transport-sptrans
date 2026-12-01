@@ -32,7 +32,7 @@ arquivo/                # legacy / duplicate notebooks
 
 ## Build order
 
-1. `01_ingestao` — download raw inputs (GTFS zips and census are manual; see `AGENTS.md`).
+1. `01_ingestao` — download raw inputs. GTFS zips come from the `dados-gtfs-v1` release (see below); census and GeoSampa layers are manual (see `AGENTS.md`).
 2. `02_construcao_base/03_gtfs_historico` → `07_metricas` — build the database.
 3. `02_construcao_base/08_grafo_metricas` — optional graph metrics branch.
 4. `04_visualizacao/18_mapas_rotas` — generate dashboard HTML maps.
@@ -40,6 +40,25 @@ arquivo/                # legacy / duplicate notebooks
 
 Notebook paths are relative to the repository root (for example `../../dados/processado/...`).
 Run notebooks from their own directory, or use `src/tcc_transporte/paths.py` when refactoring.
+
+## Raw GTFS data
+
+`dados/bruto/gtfs/` holds 123 monthly SPTrans feeds (`google_transit_201501.zip` → `google_transit_202503.zip`,
+1.5 GB). They are **not** in git; the canonical copy is the
+[`dados-gtfs-v1`](https://github.com/fran-dea/public-transport-sptrans/releases/tag/dados-gtfs-v1) release.
+
+```bash
+python tools/fetch_gtfs.py            # restore into dados/bruto/gtfs, verify sha256
+python tools/fetch_gtfs.py --dry-run  # list what is missing
+python tools/fetch_gtfs.py --out /tmp/gtfs   # restore elsewhere
+```
+
+The script skips zips already present and intact, and checks every file against
+`tools/gtfs_manifest_sha256.txt`. Release assets are stored outside the repository, so history stays small,
+`git clone` stays fast, and `git push` never carries the feeds.
+
+New monthly feeds: upload the zip as an asset of the same release (or a new one) and regenerate the manifest with
+`cd dados/bruto/gtfs && sha256sum *.zip > ../../../tools/gtfs_manifest_sha256.txt`.
 
 ## Dashboard
 
