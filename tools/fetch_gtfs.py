@@ -38,7 +38,11 @@ CHUNK = 1 << 20
 
 
 def api_json(path: str, token: str | None) -> object:
-    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Cache-Control": "no-cache",
+    }
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(f"https://api.github.com{path}", headers=headers)
@@ -47,29 +51,26 @@ def api_json(path: str, token: str | None) -> object:
 
 
 def release_assets(token: str | None) -> dict[str, dict]:
-    """Map asset name -> asset dict (name, browser_download_url, size)."""
-    release = api_json(f"/repos/{OWNER}/{REPO}/releases/tags/{TAG}", token)
+    """Map asset name -> asset dict (name, browser_download_url, size).
+
+    Unauthenticated API responses come from a shared edge cache, which can lag behind
+    recent uploads and truncate the first page, so every request carries a nonce and
+    paging runs until an empty page.
+    """
+    release = api_json(f"/repos/{OWNER}/{REPO}/releases/tags/{TAG}?nonce={time.time_ns()}", token)
     release_id = release["id"]
     assets: dict[str, dict] = {}
     page = 1
     while True:
         items = api_json(
-            f"/repos/{OWNER}/{REPO}/releases/{release_id}/assets?per_page=100&page={page}", token
+            f"/repos/{OWNER}/{REPO}/releases/{release_id}/assets"
+            f"?per_page=100&page={page}&nonce={time.time_ns()}",
+            token,
         )
-        if not items and page == 1:
-            # The API occasionally answers with an empty page while a release is being
-            # populated; retry before declaring the release empty.
-            for _ in range(3):
-                time.sleep(2)
-                items = api_json(
-                    f"/repos/{OWNER}/{REPO}/releases/{release_id}/assets?per_page=100&page={page}", token
-                )
-                if items:
-                    break
+        if not items:
+            return assets
         for item in items:
             assets[item["name"]] = item
-        if len(items) < 100:
-            return assets
         page += 1
 
 
@@ -130,16 +131,24 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     todo = []
+    present = 0
+    absent = []
     for name, want in sorted(sums.items()):
         target = args.out / name
         if target.exists() and sha256(target) == want:
+            present += 1
             continue
         if name not in assets:
-            print(f"warning: {name} missing from release {TAG}", file=sys.stderr)
+            absent.append(name)
             continue
         todo.append((assets[name]["browser_download_url"], target))
 
-    print(f"{len(sums)} feeds in manifest, {len(sums) - len(todo)} already present, {len(todo)} to fetch")
+    for name in absent:
+        print(f"warning: {name} missing from release {TAG}", file=sys.stderr)
+    print(
+        f"{len(sums)} feeds in manifest, {present} already present, {len(todo)} to fetch"
+        + (f", {len(absent)} missing from release" if absent else "")
+    )
     if args.dry_run or not todo:
         for url, target in todo:
             print(f"would fetch {target.name}")
